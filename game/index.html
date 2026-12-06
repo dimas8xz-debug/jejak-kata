@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jejak Kata — game kata Indonesia</title>
+<style>
+  :root {
+    --bg: #071e2c; --bg2: #0d3547; --cream: #fdf6e3; --gold: #f2c94c;
+    --gold-bright: #ffd76a; --gold-deep: #f0a832;
+    --teal: #2bb3a3; --hit: #22c55e; --near: #f59e0b; --miss: #64748b;
+    --tile: #164e63; --line: rgba(255,255,255,.16);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%;
+    background:
+      radial-gradient(1100px 480px at 50% -8%, rgba(245,197,66,.20), transparent 62%),
+      radial-gradient(900px 520px at 50% 112%, rgba(43,179,163,.22), transparent 60%),
+      linear-gradient(180deg, var(--bg), var(--bg2));
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--cream); }
+  body::before { content: ""; position: fixed; inset: 0; pointer-events: none;
+    background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.022) 0 2px, transparent 2px 16px); }
+  body { display: flex; justify-content: center; }
+  #app { width: 100%; max-width: 480px; min-height: 100vh; padding: 18px 16px 28px;
+    display: flex; flex-direction: column; align-items: center; position: relative; z-index: 1; }
+  .hidden { display: none !important; }
+  h1 { font-family: Georgia, 'Palatino Linotype', 'Times New Roman', serif;
+    font-size: 38px; font-weight: 800; letter-spacing: .02em; margin: 12px 0 2px;
+    text-align: center; line-height: 1.05; filter: drop-shadow(0 3px 10px rgba(0,0,0,.5)); }
+  h1 .gold { background: linear-gradient(180deg, #ffe082, #f0a832);
+    -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sub { text-align: center; color: #c4dde6; font-size: 15px; margin: 0 0 14px; }
+  .sub::after { content: ""; display: block; width: 130px; height: 3px; margin: 12px auto 0;
+    border-radius: 2px; background: linear-gradient(90deg, transparent, var(--gold), transparent); }
+  .card { background: linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.04));
+    border: 1px solid rgba(255,255,255,.13); border-radius: 16px;
+    padding: 14px 16px; width: 100%; box-shadow: 0 6px 20px rgba(0,0,0,.28); }
+  .islands { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 10px 0 4px; }
+  .island { font-size: 12px; background: rgba(255,255,255,.08); border: 1px solid var(--line);
+    border-radius: 20px; padding: 4px 10px; color: #cfe3ea; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+  .island.done { background: linear-gradient(180deg, #4ade80, #16a34a); border-color: transparent;
+    color: #fff; font-weight: 700; }
+  #journey { text-align: center; font-size: 13px; color: #a8cdd9; margin: 6px 0 0; }
+  .stats { display: flex; gap: 10px; justify-content: center; margin: 12px 0; }
+  .stat { background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.04));
+    border: 1px solid rgba(242,201,76,.28); border-radius: 12px;
+    padding: 8px 14px; text-align: center; min-width: 92px; box-shadow: 0 4px 12px rgba(0,0,0,.25); }
+  .stat .v { font-size: 22px; font-weight: 800; color: var(--gold-bright); text-shadow: 0 2px 8px rgba(0,0,0,.45); }
+  .stat .l { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #a8cdd9; }
+  #game .card { border: 1px solid rgba(242,201,76,.30); }
+  #clue { font-size: 17px; line-height: 1.45; margin: 4px 0 2px; font-weight: 600; }
+  #cat { font-size: 12px; color: var(--gold-bright); letter-spacing: .08em; text-transform: uppercase;
+    margin: 0; font-weight: 700; }
+  #board { display: flex; flex-direction: column; gap: 6px; margin: 16px 0 8px; }
+  .row { display: flex; gap: 6px; justify-content: center; }
+  .tile { width: 52px; height: 52px; border: 2px solid rgba(255,255,255,.18); border-radius: 10px;
+    background: linear-gradient(180deg, #1b556e, #123f52); display: flex; align-items: center; justify-content: center;
+    font-size: 28px; font-weight: 800; text-transform: uppercase;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 3px 8px rgba(0,0,0,.35); }
+  .row.active .tile { border-color: rgba(255,215,106,.65); }
+  .tile.filled { border-color: var(--gold-bright); box-shadow: 0 0 0 1px rgba(255,215,106,.45), 0 3px 8px rgba(0,0,0,.35); }
+  .tile.revealed { border-color: var(--teal); color: #bff5ec; background: linear-gradient(180deg, #0f766e, #115e59); }
+  .tile.hit { background: linear-gradient(180deg, #4ade80, #16a34a); border-color: #22c55e; color: #fff;
+    box-shadow: 0 4px 14px rgba(34,197,94,.45); }
+  .tile.near { background: linear-gradient(180deg, #fcd34d, #d97706); border-color: #f59e0b; color: #3a2f00;
+    box-shadow: 0 4px 14px rgba(245,158,11,.40); }
+  .tile.miss { background: linear-gradient(180deg, #475569, #334155); border-color: #475569; color: #dfe7ec; }
+  #message { min-height: 22px; font-size: 14px; color: var(--gold-bright); text-align: center;
+    opacity: 0; transition: opacity .2s; margin: 4px 0; font-weight: 600; }
+  #message.show { opacity: 1; }
+  #keyboard { display: flex; flex-direction: column; gap: 6px; width: 100%; margin-top: 6px; }
+  .kb-row { display: flex; gap: 5px; justify-content: center; }
+  .key { flex: 1; max-width: 42px; height: 52px; border: 1px solid rgba(255,255,255,.16); border-radius: 10px;
+    background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.07)); color: var(--cream); font-size: 17px; font-weight: 700;
+    cursor: pointer; box-shadow: 0 3px 0 rgba(0,0,0,.4); }
+  .key:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.4); }
+  .key.wide { max-width: 62px; font-size: 15px; }
+  .key.hit { background: linear-gradient(180deg, #4ade80, #16a34a); border-color: #22c55e; color: #fff; }
+  .key.near { background: linear-gradient(180deg, #fcd34d, #d97706); border-color: #f59e0b; color: #3a2f00; }
+  .key.miss { background: #2b3a46; border-color: #2b3a46; color: #7d93a5; }
+  .btn { width: 100%; padding: 13px; border: none; border-radius: 12px; font-size: 17px;
+    font-weight: 800; cursor: pointer; margin-top: 10px; }
+  .btn.primary { background: linear-gradient(180deg, #ffd76a, #f0a832); color: #3a2f00;
+    box-shadow: 0 6px 18px rgba(240,168,50,.35), inset 0 1px 0 rgba(255,255,255,.55);
+    letter-spacing: .02em; }
+  .btn.primary:active { transform: translateY(1px); }
+  .btn.ghost { background: linear-gradient(180deg, rgba(43,179,163,.20), rgba(43,179,163,.08));
+    color: var(--cream); border: 1px solid rgba(43,179,163,.5); }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .btn.small { width: auto; padding: 10px 18px; font-size: 15px; margin-top: 0; }
+  .howto { font-size: 14px; line-height: 1.6; color: #d7e7ec; }
+  .howto b { color: var(--gold-bright); }
+  .howto p { margin: 10px 0; }
+  .swatch { display: inline-block; width: 16px; height: 16px; border-radius: 4px; vertical-align: -3px; margin: 0 2px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.35); }
+  .swatch.hit { background: linear-gradient(180deg, #4ade80, #16a34a); }
+  .swatch.near { background: linear-gradient(180deg, #fcd34d, #d97706); }
+  .swatch.miss { background: linear-gradient(180deg, #475569, #334155); }
+  /* End screen */
+  #end { position: fixed; inset: 0; background: rgba(4, 18, 26, .86); display: flex;
+    align-items: center; justify-content: center; padding: 20px; z-index: 10; }
+  #end .card { max-width: 420px; background: linear-gradient(180deg, #155e75, #0c3245); text-align: center;
+    border: 1px solid rgba(242,201,76,.4); box-shadow: 0 24px 60px rgba(0,0,0,.6); }
+  #end h2 { margin: 4px 0 8px; font-size: 24px; color: var(--gold-bright); }
+  #end-fact { font-size: 15px; line-height: 1.5; color: #d7e7ec; }
+  #end-score { font-size: 15px; color: var(--gold-bright); font-weight: 700; margin: 10px 0 4px; }
+  .end-btns { display: flex; gap: 10px; margin-top: 14px; }
+  .end-btns .btn { margin-top: 0; }
+  .foot { margin-top: 18px; font-size: 12px; color: #8fb0bd; text-align: center; }
+  body.shot #app { min-height: 720px; padding-top: 8px; padding-bottom: 8px; }
+  body.shot .foot { display: none; }
+  /* Compact layout so the whole board + keyboard fits in a 720px shot */
+  body.shot h1 { font-size: 26px; margin: 0; }
+  body.shot .sub { font-size: 13px; margin-bottom: 4px; }
+  body.shot .sub::after { margin-top: 6px; }
+  body.shot .islands { margin: 2px 0; }
+  body.shot .island { font-size: 11px; padding: 2px 7px; }
+  body.shot #journey { margin: 2px 0 0; font-size: 12px; }
+  body.shot .stats { margin: 4px 0; }
+  body.shot .stat { padding: 3px 10px; min-width: 76px; }
+  body.shot .stat .v { font-size: 16px; }
+  body.shot .stat .l { font-size: 10px; }
+  body.shot #board { margin: 6px 0 2px; gap: 4px; }
+  body.shot .row { gap: 4px; }
+  body.shot .tile { width: 40px; height: 40px; font-size: 22px; border-radius: 8px; }
+  body.shot #message { min-height: 0; margin: 2px 0; }
+  body.shot .key { height: 40px; font-size: 14px; border-radius: 8px; }
+  body.shot #keyboard { gap: 4px; margin-top: 0; }
+  body.shot .btn { padding: 8px; font-size: 14px; margin-top: 5px; }
+  body.shot #clue { font-size: 14px; margin: 2px 0; }
+  body.shot #cat { font-size: 11px; }
+  body.shot .card { padding: 8px 12px; }
+  body.shot .howto p { margin: 6px 0; }
+  body.shot .howto { font-size: 13px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <h1>⛵ Jejak <span class="gold">Kata</span></h1>
+  <p class="sub">Tebak kata Indonesia 5 huruf — berlayar dari pulau ke pulau!</p>
+
+  <!-- Intro -->
+  <div id="intro" class="card">
+    <div class="howto">
+      <p>🎯 <b>Tebak kata 5 huruf</b> dalam 6 kali kesempatan. Setiap kata punya <b>petunjuk budaya</b> — makanan, tempat, hewan, dan tradisi Nusantara.</p>
+      <p><span class="swatch hit"></span> huruf benar di tempat benar &nbsp; <span class="swatch near"></span> huruf ada tapi tempat salah &nbsp; <span class="swatch miss"></span> huruf tidak ada</p>
+      <p>🔍 <b>Buka Huruf</b> mengungkap satu huruf jawaban (maks 2 per ronde, −15 poin).</p>
+      <p>🏝️ Setiap kata yang ketebak, kapalmu berlayar ke <b>pulau berikutnya</b>: Jawa → Bali → Sumatra → Kalimantan → Sulawesi → Papua → Maluku.</p>
+      <p>⌨️ Ketik di keyboard HP atau keyboard komputer. Tanpa internet, tanpa iklan.</p>
+    </div>
+    <button id="start" class="btn primary">▶ Mulai Berlayar</button>
+  </div>
+
+  <!-- Game -->
+  <div id="game" class="hidden" style="width:100%; display:flex; flex-direction:column; align-items:center;">
+    <div class="islands" id="islands"></div>
+    <p id="journey"></p>
+    <div class="stats">
+      <div class="stat"><div class="v" id="score">0</div><div class="l">Skor</div></div>
+      <div class="stat"><div class="v" id="streak">🔥 0</div><div class="l">Streak</div></div>
+      <div class="stat"><div class="v" id="timer">00:00</div><div class="l">Waktu</div></div>
+    </div>
+    <div class="card">
+      <p id="cat"></p>
+      <p id="clue"></p>
+    </div>
+    <div id="board"></div>
+    <div id="message"></div>
+    <div id="keyboard"></div>
+    <button id="hint" class="btn ghost">🔍 Buka Huruf (−15 poin)</button>
+  </div>
+
+  <p class="foot">Jejak Kata · 107 kata Indonesia · mainkan offline di browser</p>
+</div>
+
+<!-- End screen -->
+<div id="end" class="hidden">
+  <div class="card">
+    <h2 id="end-title"></h2>
+    <p id="end-fact"></p>
+    <p id="end-score"></p>
+    <div class="end-btns">
+      <button id="share" class="btn ghost">📋 Bagikan Hasil</button>
+      <button id="next" class="btn primary">⛵ Pulau Berikutnya</button>
+    </div>
+    <button id="again" class="btn ghost" style="margin-top:10px;">↻ Main Lagi (kata yang sama)</button>
+  </div>
+</div>
+
+<script type="module" src="./main.js"></script>
+</body>
+</html>
